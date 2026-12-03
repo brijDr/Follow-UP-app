@@ -45,7 +45,9 @@ import com.brdstudio.followup.ui.DashboardScreen
 import com.brdstudio.followup.ui.EditCustomerScreen
 import com.brdstudio.followup.ui.FollowUpTheme
 import com.brdstudio.followup.ui.LockScreen
+import com.brdstudio.followup.ui.AccentContainer
 import com.brdstudio.followup.ui.Muted
+import com.brdstudio.followup.ui.NavColor
 import com.brdstudio.followup.ui.Teal
 import com.brdstudio.followup.util.Auth
 import com.brdstudio.followup.util.Backup
@@ -58,7 +60,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         val repo = Repo.get(this)
         setContent {
-            FollowUpTheme {
+            FollowUpTheme(repo.data.settings.theme) {
                 AppRoot(repo, this)
             }
         }
@@ -140,7 +142,7 @@ private fun AppRoot(repo: Repo, activity: FragmentActivity) {
     Scaffold(
         bottomBar = {
             if (showBar) {
-                NavigationBar(containerColor = Color.White) {
+                NavigationBar(containerColor = NavColor) {
                     BarItem(Icons.Default.Home, "Home", route == DASH) {
                         nav.navigate(DASH) { popUpTo(DASH) { inclusive = true } }
                     }
@@ -247,7 +249,7 @@ private fun androidx.compose.foundation.layout.RowScope.BarItem(
             selectedTextColor = Teal,
             unselectedIconColor = Muted,
             unselectedTextColor = Muted,
-            indicatorColor = Color(0xFFCCFBF1)
+            indicatorColor = AccentContainer
         )
     )
 }

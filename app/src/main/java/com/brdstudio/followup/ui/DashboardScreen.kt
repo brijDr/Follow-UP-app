@@ -70,14 +70,14 @@ fun DashboardScreen(
                         Text("PostPilot customers", fontSize = 12.sp, color = Muted)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceColor)
             )
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onAdd,
                 containerColor = Teal,
-                contentColor = Color.White
+                contentColor = OnAccent
             ) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Text("  Add customer")

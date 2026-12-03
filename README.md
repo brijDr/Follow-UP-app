@@ -26,6 +26,10 @@ Every push to `main` rebuilds it and replaces that release.
 | My Account | Private page, behind the fingerprint lock. Received this month and this year, what one cycle of running licences is worth, pending renewals, every payment. |
 | Backup | Backup to Google Drive, restore, automatic backup, lock settings, rates. |
 
+## Themes
+
+Three themes, chosen on the Backup page and remembered: **White**, **Midnight Teal** (dark, deep teal with a mint accent) and **Indigo Dusk** (dark navy with a soft violet accent). The choice also travels in the backup file.
+
 ## Phone and pictures
 
 - The phone box has a contacts button: it opens the Contacts app and saves the number of the contact you tap. It needs no contacts permission, because Android lets the app read only the one row you picked. `+91` and spaces are removed, so `+91 98765 43210` is saved as `9876543210`.

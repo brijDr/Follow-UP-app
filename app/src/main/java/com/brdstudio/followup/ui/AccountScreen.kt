@@ -105,7 +105,7 @@ fun AccountScreen(
                         Text("Lock now", fontSize = 13.sp)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceColor)
             )
         }
     ) { inner ->
@@ -123,12 +123,12 @@ fun AccountScreen(
                         .background(Teal, RoundedCornerShape(14.dp))
                         .padding(16.dp)
                 ) {
-                    Text("Received in ${showMonth(now)}", fontSize = 12.sp, color = TealSoft)
+                    Text("Received in ${showMonth(now)}", fontSize = 12.sp, color = OnAccentSoft)
                     Text(
                         rupee(thisMonth),
                         fontSize = 32.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = OnAccent
                     )
                     Row(
                         Modifier
@@ -136,8 +136,8 @@ fun AccountScreen(
                             .padding(top = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("This year ${rupee(thisYear)}", fontSize = 12.sp, color = TealSoft)
-                        Text("Due soon ${rupee(dueSoon)}", fontSize = 12.sp, color = TealSoft)
+                        Text("This year ${rupee(thisYear)}", fontSize = 12.sp, color = OnAccentSoft)
+                        Text("Due soon ${rupee(dueSoon)}", fontSize = 12.sp, color = OnAccentSoft)
                     }
                 }
             }

@@ -4,7 +4,15 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -78,7 +86,7 @@ fun BackupScreen(repo: Repo, activity: FragmentActivity) {
         topBar = {
             TopAppBar(
                 title = { Text("Backup and security", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceColor)
             )
         }
     ) { inner ->
@@ -89,6 +97,21 @@ fun BackupScreen(repo: Repo, activity: FragmentActivity) {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                AppCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Theme", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Ink)
+                        themeChoices.forEach { choice ->
+                            ThemeRow(
+                                choice = choice,
+                                selected = s.theme == choice.id,
+                                onClick = { repo.settings { it.copy(theme = choice.id) } }
+                            )
+                        }
+                    }
+                }
+            }
+
             item {
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -283,6 +306,48 @@ fun BackupScreen(repo: Repo, activity: FragmentActivity) {
                 TextButton(onClick = { pendingRestore = null }) { Text("Cancel") }
             }
         )
+    }
+}
+
+@Composable
+private fun ThemeRow(choice: ThemeChoice, selected: Boolean, onClick: () -> Unit) {
+    val p = paletteOf(choice.id)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) Teal else LineGrey,
+                shape = RoundedCornerShape(10.dp)
+            )
+            .clickable { onClick() }
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(p.bg)
+                .border(1.dp, p.line, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(p.accent)
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(choice.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text(choice.note, fontSize = 12.sp, color = Muted)
+        }
+        if (selected) {
+            Text("Selected", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Teal)
+        }
     }
 }
 

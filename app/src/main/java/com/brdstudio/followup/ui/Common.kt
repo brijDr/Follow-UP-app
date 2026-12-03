@@ -31,7 +31,7 @@ fun AppCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = SurfaceColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Box(Modifier.padding(12.dp)) { content() }
@@ -109,7 +109,7 @@ fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
         label = { Text(label, fontSize = 13.sp) },
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = Teal,
-            selectedLabelColor = Color.White
+            selectedLabelColor = OnAccent
         )
     )
 }

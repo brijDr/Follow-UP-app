@@ -55,7 +55,8 @@ data class Settings(
     val backupName: String = "",
     val lastBackup: Long = 0L,
     val backupOnOpen: Boolean = true,
-    val backupAfterChange: Boolean = true
+    val backupAfterChange: Boolean = true,
+    val theme: String = "light"
 )
 
 data class AppData(

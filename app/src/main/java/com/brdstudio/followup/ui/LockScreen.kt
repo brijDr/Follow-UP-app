@@ -62,7 +62,7 @@ fun LockScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .background(TealDark),
+            .background(LocalAppColors.current.lockBg),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -73,35 +73,38 @@ fun LockScreen(
             Box(
                 Modifier
                     .size(88.dp)
-                    .background(Color(0xFF134E4A), CircleShape),
+                    .background(LocalAppColors.current.lockCircle, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Default.Fingerprint,
                     contentDescription = null,
-                    tint = Color(0xFF5EEAD4),
+                    tint = LocalAppColors.current.lockAccent,
                     modifier = Modifier.size(46.dp)
                 )
             }
-            Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(title, color = LocalAppColors.current.lockText, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Text(
                 message,
-                color = Color(0xFFCCFBF1),
+                color = LocalAppColors.current.lockMuted,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center
             )
             Button(
                 onClick = { ask() },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5EEAD4), contentColor = TealDark)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LocalAppColors.current.lockAccent,
+                    contentColor = LocalAppColors.current.lockBg
+                )
             ) {
                 Text("Unlock", fontWeight = FontWeight.Bold)
             }
             if (note.isNotBlank()) {
-                Text(note, color = Color(0xFF99F6E4), fontSize = 12.sp, textAlign = TextAlign.Center)
+                Text(note, color = LocalAppColors.current.lockMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
             }
             if (onBack != null) {
                 TextButton(onClick = onBack) {
-                    Text("Back to home", color = Color(0xFF99F6E4), fontSize = 13.sp)
+                    Text("Back to home", color = LocalAppColors.current.lockMuted, fontSize = 13.sp)
                 }
             }
         }

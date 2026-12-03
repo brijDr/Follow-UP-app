@@ -79,7 +79,7 @@ fun CustomersScreen(
             FloatingActionButton(
                 onClick = onAdd,
                 containerColor = Teal,
-                contentColor = Color.White
+                contentColor = OnAccent
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add customer")
             }

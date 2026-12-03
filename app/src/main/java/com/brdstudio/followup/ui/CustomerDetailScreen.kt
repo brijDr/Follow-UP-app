@@ -101,7 +101,7 @@ fun CustomerDetailScreen(
                         Icon(Icons.Default.Delete, contentDescription = "Delete", tint = RedFg)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceColor)
             )
         }
     ) { inner ->

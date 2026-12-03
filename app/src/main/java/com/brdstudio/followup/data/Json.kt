@@ -52,6 +52,7 @@ object Json {
         put("lastBackup", s.lastBackup)
         put("backupOnOpen", s.backupOnOpen)
         put("backupAfterChange", s.backupAfterChange)
+        put("theme", s.theme)
     }
 
     private fun decodeSettings(o: JSONObject): Settings {
@@ -68,7 +69,8 @@ object Json {
             backupName = o.optString("backupName", d.backupName),
             lastBackup = o.optLong("lastBackup", d.lastBackup),
             backupOnOpen = o.optBoolean("backupOnOpen", d.backupOnOpen),
-            backupAfterChange = o.optBoolean("backupAfterChange", d.backupAfterChange)
+            backupAfterChange = o.optBoolean("backupAfterChange", d.backupAfterChange),
+            theme = o.optString("theme", d.theme)
         )
     }
 
