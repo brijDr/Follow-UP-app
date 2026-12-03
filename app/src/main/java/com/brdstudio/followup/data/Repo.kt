@@ -16,6 +16,9 @@ import java.io.File
  */
 class Repo private constructor(private val file: File) {
 
+    /** Folder holding the About page pictures of every PC. */
+    val imageDir: File = File(file.parentFile, "about")
+
     var data by mutableStateOf(AppData())
         private set
 
@@ -25,7 +28,7 @@ class Repo private constructor(private val file: File) {
 
     private fun load() {
         data = try {
-            if (file.exists()) Json.decode(file.readText()) else AppData()
+            if (file.exists()) Json.decode(file.readText(), imageDir) else AppData()
         } catch (t: Throwable) {
             AppData()
         }
@@ -45,6 +48,20 @@ class Repo private constructor(private val file: File) {
         data = block(data)
         revision += 1
         persist()
+        cleanOrphans()
+    }
+
+    /** Deletes pictures no PC points to any more. Recent files are kept: an edit may be open. */
+    private fun cleanOrphans() {
+        try {
+            val used = data.customers.flatMap { c -> c.pcs.map { it.aboutImage } }
+                .filter { it.isNotEmpty() }.toSet()
+            val now = System.currentTimeMillis()
+            imageDir.listFiles()?.forEach { f ->
+                if (f.name !in used && now - f.lastModified() > 600_000L) f.delete()
+            }
+        } catch (_: Throwable) {
+        }
     }
 
     fun customer(id: String?): Customer? = data.customers.firstOrNull { it.id == id }
@@ -93,10 +110,11 @@ class Repo private constructor(private val file: File) {
         persist()
     }
 
-    fun exportJson(): String = Json.encode(data)
+    /** The backup text, with the About pictures inside it. */
+    fun exportJson(snapshot: AppData = data): String = Json.encode(snapshot, imageDir, true)
 
     fun importJson(text: String): Boolean = try {
-        val parsed = Json.decode(text)
+        val parsed = Json.decode(text, imageDir)
         // Keep the backup location of this phone, not the one inside the file.
         data = parsed.copy(
             settings = parsed.settings.copy(
@@ -106,6 +124,7 @@ class Repo private constructor(private val file: File) {
         )
         revision += 1
         persist()
+        cleanOrphans()
         true
     } catch (t: Throwable) {
         false

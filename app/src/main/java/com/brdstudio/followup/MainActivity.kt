@@ -223,9 +223,9 @@ private fun AppRoot(repo: Repo, activity: FragmentActivity) {
 private suspend fun runBackup(context: Context, repo: Repo) {
     val st = repo.data.settings
     if (st.backupUri.isBlank()) return
-    val text = repo.exportJson()
+    val snapshot = repo.data
     val ok = withContext(Dispatchers.IO) {
-        Backup.write(context, Uri.parse(st.backupUri), text)
+        Backup.write(context, Uri.parse(st.backupUri), repo.exportJson(snapshot))
     }
     if (ok) repo.markBackedUp(st.backupUri, st.backupName, System.currentTimeMillis())
 }

@@ -1,10 +1,19 @@
 package com.brdstudio.followup.ui
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.provider.ContactsContract
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.Icon
@@ -18,8 +27,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
+import com.brdstudio.followup.util.Contacts
 import com.brdstudio.followup.util.showDate
 import java.util.Calendar
 import java.util.TimeZone
@@ -45,6 +56,55 @@ fun TextFieldRow(
                 else -> KeyboardType.Text
             }
         ),
+        modifier = modifier.fillMaxWidth()
+    )
+}
+
+/** Phone box with a button that opens the Contacts app and takes the picked number. */
+@Composable
+fun PhoneField(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    onValueChange: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val picker = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val uri = result.data?.data
+        if (result.resultCode == Activity.RESULT_OK && uri != null) {
+            val number = Contacts.numberFrom(context, uri)
+            if (number != null) {
+                onValueChange(number)
+            } else {
+                Toast.makeText(context, "That contact has no number", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+        trailingIcon = {
+            IconButton(onClick = {
+                try {
+                    picker.launch(
+                        Intent(
+                            Intent.ACTION_PICK,
+                            ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+                        )
+                    )
+                } catch (e: ActivityNotFoundException) {
+                    Toast.makeText(context, "No Contacts app found", Toast.LENGTH_SHORT).show()
+                }
+            }) {
+                Icon(Icons.Default.Contacts, contentDescription = "Pick from contacts")
+            }
+        },
         modifier = modifier.fillMaxWidth()
     )
 }

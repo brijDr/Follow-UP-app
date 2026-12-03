@@ -1,5 +1,9 @@
 package com.brdstudio.followup.ui
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,11 +30,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,8 +45,12 @@ import com.brdstudio.followup.model.Customer
 import com.brdstudio.followup.model.Kind
 import com.brdstudio.followup.model.Pc
 import com.brdstudio.followup.model.PcType
+import com.brdstudio.followup.util.Images
 import com.brdstudio.followup.util.plusMonths
 import com.brdstudio.followup.util.todayStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun EditCustomerScreen(
@@ -68,6 +78,31 @@ fun EditCustomerScreen(
                 list.addAll(start)
             }
         }
+    }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var pickForId by remember { mutableStateOf("") }
+    var viewing by remember { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        val id = pickForId
+        if (uri != null && id.isNotEmpty()) {
+            scope.launch {
+                val saved = withContext(Dispatchers.IO) { Images.save(context, repo.imageDir, uri) }
+                val i = pcs.indexOfFirst { it.id == id }
+                if (saved == null) {
+                    Toast.makeText(context, "Could not use that picture", Toast.LENGTH_SHORT).show()
+                } else if (i >= 0) {
+                    pcs[i] = pcs[i].copy(aboutImage = saved)
+                }
+            }
+        }
+    }
+
+    if (viewing.isNotEmpty()) {
+        AboutViewer(repo.imageDir, viewing) { viewing = "" }
     }
 
     Scaffold(
@@ -102,11 +137,10 @@ fun EditCustomerScreen(
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TextFieldRow("City", city, modifier = Modifier.weight(1f)) { city = it }
-                    TextFieldRow(
+                    PhoneField(
                         "Phone",
                         phone,
-                        modifier = Modifier.weight(1f),
-                        phoneKeyboard = true
+                        modifier = Modifier.weight(1f)
                     ) { phone = it }
                 }
             }
@@ -167,6 +201,18 @@ fun EditCustomerScreen(
                         DateField("Expiry", pc.expiry) {
                             pcs[index] = pc.copy(expiry = it)
                         }
+                        AboutImageRow(
+                            dir = repo.imageDir,
+                            name = pc.aboutImage,
+                            onPick = {
+                                pickForId = pc.id
+                                picker.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                            onRemove = { pcs[index] = pc.copy(aboutImage = "") },
+                            onOpen = { viewing = pc.aboutImage }
+                        )
                         OutlinedButton(onClick = {
                             val from = if (pc.expiry > todayStart()) pc.expiry else todayStart()
                             pcs[index] = pc.copy(expiry = plusMonths(from, planMonths))

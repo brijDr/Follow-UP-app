@@ -17,7 +17,9 @@ data class Pc(
     val label: String = "",
     val type: PcType = PcType.MAIN,
     val version: String = "",
-    val expiry: Long = 0L
+    val expiry: Long = 0L,
+    /** File name of the PostPilot About page picture, kept in the app's own storage. */
+    val aboutImage: String = ""
 )
 
 data class Payment(

@@ -8,31 +8,33 @@ import com.brdstudio.followup.model.Payment
 import com.brdstudio.followup.model.Pc
 import com.brdstudio.followup.model.PcType
 import com.brdstudio.followup.model.Settings
+import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 /** Plain JSON so a backup file stays readable and easy to fix by hand. */
 object Json {
 
-    fun encode(d: AppData): String {
+    fun encode(d: AppData, imageDir: File? = null, withImages: Boolean = false): String {
         val root = JSONObject()
         root.put("app", "Follow UP")
         root.put("v", 1)
         root.put("savedAt", System.currentTimeMillis())
         root.put("settings", encodeSettings(d.settings))
         val arr = JSONArray()
-        d.customers.forEach { arr.put(encodeCustomer(it)) }
+        d.customers.forEach { arr.put(encodeCustomer(it, imageDir, withImages)) }
         root.put("customers", arr)
         return root.toString(2)
     }
 
-    fun decode(text: String): AppData {
+    fun decode(text: String, imageDir: File? = null): AppData {
         val root = JSONObject(text)
         val settings = root.optJSONObject("settings")?.let { decodeSettings(it) } ?: Settings()
         val arr = root.optJSONArray("customers") ?: JSONArray()
         val customers = ArrayList<Customer>(arr.length())
         for (i in 0 until arr.length()) {
-            arr.optJSONObject(i)?.let { customers.add(decodeCustomer(it)) }
+            arr.optJSONObject(i)?.let { customers.add(decodeCustomer(it, imageDir)) }
         }
         return AppData(customers = customers, settings = settings)
     }
@@ -70,7 +72,7 @@ object Json {
         )
     }
 
-    private fun encodeCustomer(c: Customer) = JSONObject().apply {
+    private fun encodeCustomer(c: Customer, imageDir: File?, withImages: Boolean) = JSONObject().apply {
         put("id", c.id)
         put("shopName", c.shopName)
         put("city", c.city)
@@ -87,6 +89,13 @@ object Json {
                 put("type", pc.type.name)
                 put("version", pc.version)
                 put("expiry", pc.expiry)
+                put("aboutImage", pc.aboutImage)
+                if (withImages && imageDir != null && pc.aboutImage.isNotEmpty()) {
+                    val f = File(imageDir, pc.aboutImage)
+                    if (f.exists()) {
+                        put("aboutImageData", Base64.encodeToString(f.readBytes(), Base64.NO_WRAP))
+                    }
+                }
             })
         }
         put("pcs", pcs)
@@ -103,18 +112,28 @@ object Json {
         put("payments", pays)
     }
 
-    private fun decodeCustomer(o: JSONObject): Customer {
+    private fun decodeCustomer(o: JSONObject, imageDir: File?): Customer {
         val pcsArr = o.optJSONArray("pcs") ?: JSONArray()
         val pcs = ArrayList<Pc>(pcsArr.length())
         for (i in 0 until pcsArr.length()) {
             val p = pcsArr.optJSONObject(i) ?: continue
+            val imgName = File(p.optString("aboutImage", "")).name
+            val imgData = p.optString("aboutImageData", "")
+            if (imgName.isNotEmpty() && imgData.isNotEmpty() && imageDir != null) {
+                try {
+                    imageDir.mkdirs()
+                    File(imageDir, imgName).writeBytes(Base64.decode(imgData, Base64.DEFAULT))
+                } catch (_: Throwable) {
+                }
+            }
             pcs.add(
                 Pc(
                     id = p.optString("id", java.util.UUID.randomUUID().toString()),
                     label = p.optString("label", ""),
                     type = enumOr(p.optString("type"), PcType.MAIN),
                     version = p.optString("version", ""),
-                    expiry = p.optLong("expiry", 0L)
+                    expiry = p.optLong("expiry", 0L),
+                    aboutImage = imgName
                 )
             )
         }

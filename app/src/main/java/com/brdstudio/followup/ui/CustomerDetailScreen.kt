@@ -74,6 +74,7 @@ fun CustomerDetailScreen(
 
     var payOpen by remember { mutableStateOf(false) }
     var deleteOpen by remember { mutableStateOf(false) }
+    var viewing by remember { mutableStateOf("") }
     val sortedPayments = customer.payments.sortedByDescending { it.date }
 
     Scaffold(
@@ -185,6 +186,11 @@ fun CustomerDetailScreen(
                                     color = Muted
                                 )
                             }
+                            if (pc.aboutImage.isNotEmpty()) {
+                                Column(Modifier.padding(top = 8.dp)) {
+                                    AboutThumb(repo.imageDir, pc.aboutImage) { viewing = pc.aboutImage }
+                                }
+                            }
                         }
                     }
                 }
@@ -234,6 +240,10 @@ fun CustomerDetailScreen(
             }
             item { Column(Modifier.height(24.dp)) {} }
         }
+    }
+
+    if (viewing.isNotEmpty()) {
+        AboutViewer(repo.imageDir, viewing) { viewing = "" }
     }
 
     if (payOpen) {

@@ -22,9 +22,14 @@ Every push to `main` rebuilds it and replaces that release.
 | --- | --- |
 | Home | Counts of customers, demo users, paid and active, money received. Demo ending soon, expired, recent payments. |
 | Customers | Search and filter by All / Demo / Paid / Expired. Each card shows expiry, days left, PCs, versions and total paid. |
-| Customer | Phone, city, plan, every PC with Main or Add-on, version, expiry and price. Payment history. Record payment, edit, delete. |
+| Customer | Phone, city, plan, every PC with Main or Add-on, version, expiry, price and its PostPilot About page picture. Payment history. Record payment, edit, delete. |
 | My Account | Private page, behind the fingerprint lock. Received this month and this year, what one cycle of running licences is worth, pending renewals, every payment. |
 | Backup | Backup to Google Drive, restore, automatic backup, lock settings, rates. |
+
+## Phone and pictures
+
+- The phone box has a contacts button: it opens the Contacts app and saves the number of the contact you tap. It needs no contacts permission, because Android lets the app read only the one row you picked. `+91` and spaces are removed, so `+91 98765 43210` is saved as `9876543210`.
+- Every PC can carry a picture of its PostPilot About page. Pictures are shrunk to 1280 px and kept inside the app, and they travel inside the backup file, so a restore brings them back.
 
 ## Money
 
