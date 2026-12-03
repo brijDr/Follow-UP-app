@@ -1,0 +1,153 @@
+package com.brdstudio.followup.data
+
+import com.brdstudio.followup.model.AppData
+import com.brdstudio.followup.model.Customer
+import com.brdstudio.followup.model.Kind
+import com.brdstudio.followup.model.PayMode
+import com.brdstudio.followup.model.Payment
+import com.brdstudio.followup.model.Pc
+import com.brdstudio.followup.model.PcType
+import com.brdstudio.followup.model.Settings
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Plain JSON so a backup file stays readable and easy to fix by hand. */
+object Json {
+
+    fun encode(d: AppData): String {
+        val root = JSONObject()
+        root.put("app", "Follow UP")
+        root.put("v", 1)
+        root.put("savedAt", System.currentTimeMillis())
+        root.put("settings", encodeSettings(d.settings))
+        val arr = JSONArray()
+        d.customers.forEach { arr.put(encodeCustomer(it)) }
+        root.put("customers", arr)
+        return root.toString(2)
+    }
+
+    fun decode(text: String): AppData {
+        val root = JSONObject(text)
+        val settings = root.optJSONObject("settings")?.let { decodeSettings(it) } ?: Settings()
+        val arr = root.optJSONArray("customers") ?: JSONArray()
+        val customers = ArrayList<Customer>(arr.length())
+        for (i in 0 until arr.length()) {
+            arr.optJSONObject(i)?.let { customers.add(decodeCustomer(it)) }
+        }
+        return AppData(customers = customers, settings = settings)
+    }
+
+    private fun encodeSettings(s: Settings) = JSONObject().apply {
+        put("mainRate", s.mainRate)
+        put("addonRate", s.addonRate)
+        put("demoDays", s.demoDays)
+        put("lockAccount", s.lockAccount)
+        put("lockWholeApp", s.lockWholeApp)
+        put("autoLockMinutes", s.autoLockMinutes)
+        put("hideOnScreenshots", s.hideOnScreenshots)
+        put("backupUri", s.backupUri)
+        put("backupName", s.backupName)
+        put("lastBackup", s.lastBackup)
+        put("backupOnOpen", s.backupOnOpen)
+        put("backupAfterChange", s.backupAfterChange)
+    }
+
+    private fun decodeSettings(o: JSONObject): Settings {
+        val d = Settings()
+        return Settings(
+            mainRate = o.optInt("mainRate", d.mainRate),
+            addonRate = o.optInt("addonRate", d.addonRate),
+            demoDays = o.optInt("demoDays", d.demoDays),
+            lockAccount = o.optBoolean("lockAccount", d.lockAccount),
+            lockWholeApp = o.optBoolean("lockWholeApp", d.lockWholeApp),
+            autoLockMinutes = o.optInt("autoLockMinutes", d.autoLockMinutes),
+            hideOnScreenshots = o.optBoolean("hideOnScreenshots", d.hideOnScreenshots),
+            backupUri = o.optString("backupUri", d.backupUri),
+            backupName = o.optString("backupName", d.backupName),
+            lastBackup = o.optLong("lastBackup", d.lastBackup),
+            backupOnOpen = o.optBoolean("backupOnOpen", d.backupOnOpen),
+            backupAfterChange = o.optBoolean("backupAfterChange", d.backupAfterChange)
+        )
+    }
+
+    private fun encodeCustomer(c: Customer) = JSONObject().apply {
+        put("id", c.id)
+        put("shopName", c.shopName)
+        put("city", c.city)
+        put("phone", c.phone)
+        put("kind", c.kind.name)
+        put("planMonths", c.planMonths)
+        put("demoStart", c.demoStart)
+        put("notes", c.notes)
+        val pcs = JSONArray()
+        c.pcs.forEach { pc ->
+            pcs.put(JSONObject().apply {
+                put("id", pc.id)
+                put("label", pc.label)
+                put("type", pc.type.name)
+                put("version", pc.version)
+                put("expiry", pc.expiry)
+            })
+        }
+        put("pcs", pcs)
+        val pays = JSONArray()
+        c.payments.forEach { p ->
+            pays.put(JSONObject().apply {
+                put("id", p.id)
+                put("date", p.date)
+                put("amount", p.amount)
+                put("mode", p.mode.name)
+                put("note", p.note)
+            })
+        }
+        put("payments", pays)
+    }
+
+    private fun decodeCustomer(o: JSONObject): Customer {
+        val pcsArr = o.optJSONArray("pcs") ?: JSONArray()
+        val pcs = ArrayList<Pc>(pcsArr.length())
+        for (i in 0 until pcsArr.length()) {
+            val p = pcsArr.optJSONObject(i) ?: continue
+            pcs.add(
+                Pc(
+                    id = p.optString("id", java.util.UUID.randomUUID().toString()),
+                    label = p.optString("label", ""),
+                    type = enumOr(p.optString("type"), PcType.MAIN),
+                    version = p.optString("version", ""),
+                    expiry = p.optLong("expiry", 0L)
+                )
+            )
+        }
+        val paysArr = o.optJSONArray("payments") ?: JSONArray()
+        val pays = ArrayList<Payment>(paysArr.length())
+        for (i in 0 until paysArr.length()) {
+            val p = paysArr.optJSONObject(i) ?: continue
+            pays.add(
+                Payment(
+                    id = p.optString("id", java.util.UUID.randomUUID().toString()),
+                    date = p.optLong("date", 0L),
+                    amount = p.optInt("amount", 0),
+                    mode = enumOr(p.optString("mode"), PayMode.UPI),
+                    note = p.optString("note", "")
+                )
+            )
+        }
+        return Customer(
+            id = o.optString("id", java.util.UUID.randomUUID().toString()),
+            shopName = o.optString("shopName", ""),
+            city = o.optString("city", ""),
+            phone = o.optString("phone", ""),
+            kind = enumOr(o.optString("kind"), Kind.DEMO),
+            planMonths = o.optInt("planMonths", 6),
+            demoStart = o.optLong("demoStart", 0L),
+            notes = o.optString("notes", ""),
+            pcs = pcs,
+            payments = pays
+        )
+    }
+
+    private inline fun <reified T : Enum<T>> enumOr(name: String?, fallback: T): T {
+        if (name.isNullOrBlank()) return fallback
+        return enumValues<T>().firstOrNull { it.name == name } ?: fallback
+    }
+}

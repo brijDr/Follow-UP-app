@@ -1,0 +1,126 @@
+package com.brdstudio.followup.data
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.brdstudio.followup.model.AppData
+import com.brdstudio.followup.model.Customer
+import com.brdstudio.followup.model.Payment
+import com.brdstudio.followup.model.Settings
+import java.io.File
+
+/**
+ * Everything lives in one small JSON file in the app's own storage.
+ * No server, no account, nothing leaves the phone unless a backup is written.
+ */
+class Repo private constructor(private val file: File) {
+
+    var data by mutableStateOf(AppData())
+        private set
+
+    /** Bumped on every change so the backup code can tell there is something new. */
+    var revision by mutableStateOf(0)
+        private set
+
+    private fun load() {
+        data = try {
+            if (file.exists()) Json.decode(file.readText()) else AppData()
+        } catch (t: Throwable) {
+            AppData()
+        }
+    }
+
+    private fun persist() {
+        try {
+            val tmp = File(file.parentFile, file.name + ".tmp")
+            tmp.writeText(Json.encode(data))
+            if (file.exists()) file.delete()
+            tmp.renameTo(file)
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun update(block: (AppData) -> AppData) {
+        data = block(data)
+        revision += 1
+        persist()
+    }
+
+    fun customer(id: String?): Customer? = data.customers.firstOrNull { it.id == id }
+
+    fun upsert(c: Customer) = update { d ->
+        val i = d.customers.indexOfFirst { it.id == c.id }
+        if (i >= 0) {
+            val list = d.customers.toMutableList()
+            list[i] = c
+            d.copy(customers = list)
+        } else {
+            d.copy(customers = d.customers + c)
+        }
+    }
+
+    fun deleteCustomer(id: String) = update { d ->
+        d.copy(customers = d.customers.filterNot { it.id == id })
+    }
+
+    fun addPayment(customerId: String, p: Payment) = update { d ->
+        d.copy(customers = d.customers.map {
+            if (it.id == customerId) it.copy(payments = it.payments + p) else it
+        })
+    }
+
+    fun deletePayment(customerId: String, paymentId: String) = update { d ->
+        d.copy(customers = d.customers.map {
+            if (it.id == customerId) {
+                it.copy(payments = it.payments.filterNot { p -> p.id == paymentId })
+            } else {
+                it
+            }
+        })
+    }
+
+    fun settings(block: (Settings) -> Settings) = update { it.copy(settings = block(it.settings)) }
+
+    /**
+     * Records where the last backup went. On purpose this does not bump [revision],
+     * so writing a backup never triggers another backup.
+     */
+    fun markBackedUp(uri: String, name: String, at: Long) {
+        data = data.copy(
+            settings = data.settings.copy(backupUri = uri, backupName = name, lastBackup = at)
+        )
+        persist()
+    }
+
+    fun exportJson(): String = Json.encode(data)
+
+    fun importJson(text: String): Boolean = try {
+        val parsed = Json.decode(text)
+        // Keep the backup location of this phone, not the one inside the file.
+        data = parsed.copy(
+            settings = parsed.settings.copy(
+                backupUri = data.settings.backupUri,
+                backupName = data.settings.backupName
+            )
+        )
+        revision += 1
+        persist()
+        true
+    } catch (t: Throwable) {
+        false
+    }
+
+    companion object {
+        @Volatile
+        private var instance: Repo? = null
+
+        fun get(context: Context): Repo {
+            instance?.let { return it }
+            return synchronized(this) {
+                instance ?: Repo(File(context.applicationContext.filesDir, "followup.json"))
+                    .also { it.load(); instance = it }
+            }
+        }
+    }
+}
