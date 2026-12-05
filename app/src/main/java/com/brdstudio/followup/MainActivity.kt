@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.ContactPhone
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.People
@@ -43,7 +44,9 @@ import com.brdstudio.followup.ui.CustomerDetailScreen
 import com.brdstudio.followup.ui.CustomersScreen
 import com.brdstudio.followup.ui.DashboardScreen
 import com.brdstudio.followup.ui.EditCustomerScreen
+import com.brdstudio.followup.ui.EditInquiryScreen
 import com.brdstudio.followup.ui.FollowUpTheme
+import com.brdstudio.followup.ui.InquiryScreen
 import com.brdstudio.followup.ui.LockScreen
 import com.brdstudio.followup.ui.AccentContainer
 import com.brdstudio.followup.ui.Muted
@@ -51,6 +54,7 @@ import com.brdstudio.followup.ui.NavColor
 import com.brdstudio.followup.ui.Teal
 import com.brdstudio.followup.util.Auth
 import com.brdstudio.followup.util.Backup
+import com.brdstudio.followup.util.Reminder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -71,6 +75,7 @@ private const val DASH = "dash"
 private const val CUSTOMERS = "customers"
 private const val ACCOUNT = "account"
 private const val BACKUP = "backup"
+private const val INQUIRY = "inquiry"
 
 @Composable
 private fun AppRoot(repo: Repo, activity: FragmentActivity) {
@@ -135,9 +140,19 @@ private fun AppRoot(repo: Repo, activity: FragmentActivity) {
     }
 
     val nav = rememberNavController()
+
+    // Make sure tomorrow's reminder is set, and open the Inquiry tab when a reminder was tapped.
+    LaunchedEffect(Unit) {
+        Reminder.schedule(context, repo.data.settings)
+        if (activity.intent?.getStringExtra(Reminder.EXTRA_OPEN) == Reminder.OPEN_INQUIRY) {
+            activity.intent.removeExtra(Reminder.EXTRA_OPEN)
+            nav.navigate(INQUIRY)
+        }
+    }
+
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
-    val showBar = route == DASH || route == CUSTOMERS || route == ACCOUNT || route == BACKUP
+    val showBar = route == DASH || route == CUSTOMERS || route == INQUIRY || route == ACCOUNT || route == BACKUP
 
     Scaffold(
         bottomBar = {
@@ -148,6 +163,9 @@ private fun AppRoot(repo: Repo, activity: FragmentActivity) {
                     }
                     BarItem(Icons.Default.People, "Customers", route == CUSTOMERS) {
                         nav.navigate(CUSTOMERS) { launchSingleTop = true }
+                    }
+                    BarItem(Icons.Default.ContactPhone, "Inquiry", route == INQUIRY) {
+                        nav.navigate(INQUIRY) { launchSingleTop = true }
                     }
                     BarItem(Icons.Default.Lock, "My Account", route == ACCOUNT) {
                         nav.navigate(ACCOUNT) { launchSingleTop = true }
@@ -193,6 +211,21 @@ private fun AppRoot(repo: Repo, activity: FragmentActivity) {
                 EditCustomerScreen(
                     repo = repo,
                     customerId = if (id == "new") null else id,
+                    onDone = { nav.popBackStack() }
+                )
+            }
+            composable(INQUIRY) {
+                InquiryScreen(
+                    repo = repo,
+                    onOpen = { id -> nav.navigate("inquiryedit/$id") },
+                    onAdd = { nav.navigate("inquiryedit/new") }
+                )
+            }
+            composable("inquiryedit/{id}") { backStack ->
+                val id = backStack.arguments?.getString("id").orEmpty()
+                EditInquiryScreen(
+                    repo = repo,
+                    inquiryId = if (id == "new") null else id,
                     onDone = { nav.popBackStack() }
                 )
             }

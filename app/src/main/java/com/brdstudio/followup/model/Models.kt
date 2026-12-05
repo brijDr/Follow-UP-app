@@ -10,6 +10,8 @@ enum class PayMode { UPI, CASH, BANK, OTHER }
 
 enum class Shown { DEMO, PAID, EXPIRED }
 
+enum class InqStatus { OPEN, CONVERTED, LOST }
+
 const val DAY_MS = 86_400_000L
 
 data class Pc(
@@ -43,6 +45,21 @@ data class Customer(
     val payments: List<Payment> = emptyList()
 )
 
+/** Someone who asked about PostPilot but is not a customer yet. */
+data class Inquiry(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String = "",
+    /** Who sent this person, or how they heard about PostPilot. */
+    val reference: String = "",
+    val phone: String = "",
+    /** Place name only, such as a town or area. */
+    val place: String = "",
+    val note: String = "",
+    val status: InqStatus = InqStatus.OPEN,
+    val createdAt: Long = System.currentTimeMillis(),
+    val followUp: Long = 0L
+)
+
 data class Settings(
     val mainRate: Int = 1500,
     val addonRate: Int = 500,
@@ -56,12 +73,16 @@ data class Settings(
     val lastBackup: Long = 0L,
     val backupOnOpen: Boolean = true,
     val backupAfterChange: Boolean = true,
-    val theme: String = "light"
+    val theme: String = "light",
+    val inquiryReminder: Boolean = false,
+    val inquiryHour: Int = 10,
+    val inquiryMinute: Int = 0
 )
 
 data class AppData(
     val customers: List<Customer> = emptyList(),
-    val settings: Settings = Settings()
+    val settings: Settings = Settings(),
+    val inquiries: List<Inquiry> = emptyList()
 )
 
 fun Customer.totalPaid(): Int = payments.sumOf { it.amount }

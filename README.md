@@ -23,6 +23,7 @@ Every push to `main` rebuilds it and replaces that release.
 | Home | Counts of customers, demo users, paid and active, money received. Demo ending soon, expired, recent payments. |
 | Customers | Search and filter by All / Demo / Paid / Expired. Each card shows expiry, days left, PCs, versions and total paid. |
 | Customer | Phone, city, plan, every PC with Main or Add-on, version, expiry, price and its PostPilot About page picture. Payment history. Record payment, edit, delete. |
+| Inquiry | People who asked about PostPilot but are not customers yet: name, reference, mobile (with contacts picker), place name, status Open / Converted / Lost, optional follow-up date. Daily reminder notification at a time you choose. |
 | My Account | Private page, behind the fingerprint lock. Received this month and this year, what one cycle of running licences is worth, pending renewals, every payment. |
 | Backup | Backup to Google Drive, restore, automatic backup, lock settings, rates. |
 

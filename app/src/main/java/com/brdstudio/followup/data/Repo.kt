@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.brdstudio.followup.model.AppData
 import com.brdstudio.followup.model.Customer
+import com.brdstudio.followup.model.Inquiry
 import com.brdstudio.followup.model.Payment
 import com.brdstudio.followup.model.Settings
 import java.io.File
@@ -75,6 +76,23 @@ class Repo private constructor(private val file: File) {
         } else {
             d.copy(customers = d.customers + c)
         }
+    }
+
+    fun inquiry(id: String?): Inquiry? = data.inquiries.firstOrNull { it.id == id }
+
+    fun upsertInquiry(q: Inquiry) = update { d ->
+        val i = d.inquiries.indexOfFirst { it.id == q.id }
+        if (i >= 0) {
+            val list = d.inquiries.toMutableList()
+            list[i] = q
+            d.copy(inquiries = list)
+        } else {
+            d.copy(inquiries = d.inquiries + q)
+        }
+    }
+
+    fun deleteInquiry(id: String) = update { d ->
+        d.copy(inquiries = d.inquiries.filterNot { it.id == id })
     }
 
     fun deleteCustomer(id: String) = update { d ->

@@ -2,6 +2,8 @@ package com.brdstudio.followup.data
 
 import com.brdstudio.followup.model.AppData
 import com.brdstudio.followup.model.Customer
+import com.brdstudio.followup.model.InqStatus
+import com.brdstudio.followup.model.Inquiry
 import com.brdstudio.followup.model.Kind
 import com.brdstudio.followup.model.PayMode
 import com.brdstudio.followup.model.Payment
@@ -25,6 +27,9 @@ object Json {
         val arr = JSONArray()
         d.customers.forEach { arr.put(encodeCustomer(it, imageDir, withImages)) }
         root.put("customers", arr)
+        val inq = JSONArray()
+        d.inquiries.forEach { inq.put(encodeInquiry(it)) }
+        root.put("inquiries", inq)
         return root.toString(2)
     }
 
@@ -36,7 +41,12 @@ object Json {
         for (i in 0 until arr.length()) {
             arr.optJSONObject(i)?.let { customers.add(decodeCustomer(it, imageDir)) }
         }
-        return AppData(customers = customers, settings = settings)
+        val inqArr = root.optJSONArray("inquiries") ?: JSONArray()
+        val inquiries = ArrayList<Inquiry>(inqArr.length())
+        for (i in 0 until inqArr.length()) {
+            inqArr.optJSONObject(i)?.let { inquiries.add(decodeInquiry(it)) }
+        }
+        return AppData(customers = customers, settings = settings, inquiries = inquiries)
     }
 
     private fun encodeSettings(s: Settings) = JSONObject().apply {
@@ -53,6 +63,9 @@ object Json {
         put("backupOnOpen", s.backupOnOpen)
         put("backupAfterChange", s.backupAfterChange)
         put("theme", s.theme)
+        put("inquiryReminder", s.inquiryReminder)
+        put("inquiryHour", s.inquiryHour)
+        put("inquiryMinute", s.inquiryMinute)
     }
 
     private fun decodeSettings(o: JSONObject): Settings {
@@ -70,7 +83,10 @@ object Json {
             lastBackup = o.optLong("lastBackup", d.lastBackup),
             backupOnOpen = o.optBoolean("backupOnOpen", d.backupOnOpen),
             backupAfterChange = o.optBoolean("backupAfterChange", d.backupAfterChange),
-            theme = o.optString("theme", d.theme)
+            theme = o.optString("theme", d.theme),
+            inquiryReminder = o.optBoolean("inquiryReminder", d.inquiryReminder),
+            inquiryHour = o.optInt("inquiryHour", d.inquiryHour),
+            inquiryMinute = o.optInt("inquiryMinute", d.inquiryMinute)
         )
     }
 
@@ -166,6 +182,30 @@ object Json {
             payments = pays
         )
     }
+
+    private fun encodeInquiry(q: Inquiry) = JSONObject().apply {
+        put("id", q.id)
+        put("name", q.name)
+        put("reference", q.reference)
+        put("phone", q.phone)
+        put("place", q.place)
+        put("note", q.note)
+        put("status", q.status.name)
+        put("createdAt", q.createdAt)
+        put("followUp", q.followUp)
+    }
+
+    private fun decodeInquiry(o: JSONObject) = Inquiry(
+        id = o.optString("id", java.util.UUID.randomUUID().toString()),
+        name = o.optString("name", ""),
+        reference = o.optString("reference", ""),
+        phone = o.optString("phone", ""),
+        place = o.optString("place", ""),
+        note = o.optString("note", ""),
+        status = enumOr(o.optString("status"), InqStatus.OPEN),
+        createdAt = o.optLong("createdAt", 0L),
+        followUp = o.optLong("followUp", 0L)
+    )
 
     private inline fun <reified T : Enum<T>> enumOr(name: String?, fallback: T): T {
         if (name.isNullOrBlank()) return fallback
