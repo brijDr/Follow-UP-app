@@ -52,8 +52,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.brdstudio.followup.data.Repo
+import com.brdstudio.followup.model.Customer
 import com.brdstudio.followup.model.InqStatus
 import com.brdstudio.followup.model.Inquiry
+import com.brdstudio.followup.model.Kind
+import com.brdstudio.followup.model.Pc
+import com.brdstudio.followup.model.PcType
 import com.brdstudio.followup.util.Reminder
 import com.brdstudio.followup.util.showDate
 import com.brdstudio.followup.util.todayStart
@@ -188,11 +192,11 @@ fun InquiryScreen(
                     Chip("Open ${all.count { it.status == InqStatus.OPEN }}", filter == InqStatus.OPEN) {
                         filter = InqStatus.OPEN
                     }
-                    Chip("Converted ${all.count { it.status == InqStatus.CONVERTED }}", filter == InqStatus.CONVERTED) {
-                        filter = InqStatus.CONVERTED
+                    Chip("Demo accepted ${all.count { it.status == InqStatus.DEMO_ACCEPTED }}", filter == InqStatus.DEMO_ACCEPTED) {
+                        filter = InqStatus.DEMO_ACCEPTED
                     }
-                    Chip("Lost ${all.count { it.status == InqStatus.LOST }}", filter == InqStatus.LOST) {
-                        filter = InqStatus.LOST
+                    Chip("Not interested ${all.count { it.status == InqStatus.NOT_INTERESTED }}", filter == InqStatus.NOT_INTERESTED) {
+                        filter = InqStatus.NOT_INTERESTED
                     }
                     Chip("All ${all.size}", filter == null) { filter = null }
                 }
@@ -312,8 +316,8 @@ fun InquiryScreen(
 private fun InquiryPill(status: InqStatus) {
     val (bg, fg, label) = when (status) {
         InqStatus.OPEN -> Triple(AmberBg, AmberFg, "OPEN")
-        InqStatus.CONVERTED -> Triple(GreenBg, GreenFg, "CONVERTED")
-        InqStatus.LOST -> Triple(RedBg, RedFg, "LOST")
+        InqStatus.DEMO_ACCEPTED -> Triple(GreenBg, GreenFg, "DEMO ACCEPTED")
+        InqStatus.NOT_INTERESTED -> Triple(RedBg, RedFg, "NOT INTERESTED")
     }
     Box(
         Modifier
@@ -340,6 +344,13 @@ fun EditInquiryScreen(
     var status by remember(inquiryId) { mutableStateOf(existing?.status ?: InqStatus.OPEN) }
     var followUp by remember(inquiryId) { mutableStateOf(existing?.followUp ?: 0L) }
     var deleteOpen by remember { mutableStateOf(false) }
+
+    val linked = existing?.customerId?.takeIf { it.isNotEmpty() }?.let { repo.customer(it) }
+    var machineId by remember(inquiryId) { mutableStateOf(linked?.pcs?.firstOrNull()?.machineId ?: "") }
+    var demoStart by remember(inquiryId) {
+        mutableStateOf(linked?.demoStart?.takeIf { it > 0L } ?: todayStart())
+    }
+    val isDemo = status == InqStatus.DEMO_ACCEPTED
 
     Scaffold { inner ->
         LazyColumn(
@@ -373,10 +384,15 @@ fun EditInquiryScreen(
                     Text("Status", fontSize = 12.sp, color = Muted)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Chip("Open", status == InqStatus.OPEN) { status = InqStatus.OPEN }
-                        Chip("Converted", status == InqStatus.CONVERTED) { status = InqStatus.CONVERTED }
-                        Chip("Lost", status == InqStatus.LOST) { status = InqStatus.LOST }
+                        Chip("Demo accepted", status == InqStatus.DEMO_ACCEPTED) { status = InqStatus.DEMO_ACCEPTED }
+                        Chip("Not interested", status == InqStatus.NOT_INTERESTED) { status = InqStatus.NOT_INTERESTED }
                     }
                 }
+            }
+            if (isDemo) {
+                item { SectionTitle("Demo details") }
+                item { TextFieldRow("Machine ID", machineId) { machineId = it } }
+                item { DateField("Demo start date", demoStart) { demoStart = it } }
             }
             item { DateField("Follow-up date (optional)", followUp) { followUp = it } }
             if (followUp > 0L) {
@@ -389,6 +405,27 @@ fun EditInquiryScreen(
                 Button(
                     onClick = {
                         val base = existing ?: Inquiry()
+                        var customerId = base.customerId
+                        if (isDemo) {
+                            // Demo accepted: create the demo customer once, then keep it in step with this entry.
+                            val c = linked ?: Customer(kind = Kind.DEMO, planMonths = 6)
+                            val mid = machineId.trim()
+                            val pcs = if (c.pcs.isEmpty()) {
+                                listOf(Pc(label = "PC 1", type = PcType.MAIN, machineId = mid))
+                            } else {
+                                c.pcs.mapIndexed { i, pc -> if (i == 0) pc.copy(machineId = mid) else pc }
+                            }
+                            val saved = c.copy(
+                                shopName = name.trim(),
+                                city = place.trim(),
+                                phone = phone.trim(),
+                                kind = Kind.DEMO,
+                                demoStart = demoStart,
+                                pcs = pcs
+                            )
+                            repo.upsert(saved)
+                            customerId = saved.id
+                        }
                         repo.upsertInquiry(
                             base.copy(
                                 name = name.trim(),
@@ -397,12 +434,14 @@ fun EditInquiryScreen(
                                 place = place.trim(),
                                 note = note.trim(),
                                 status = status,
-                                followUp = followUp
+                                followUp = followUp,
+                                customerId = customerId
                             )
                         )
                         onDone()
                     },
-                    enabled = name.isNotBlank() || phone.isNotBlank(),
+                    enabled = (name.isNotBlank() || phone.isNotBlank()) &&
+                        (!isDemo || machineId.isNotBlank()),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Save", fontWeight = FontWeight.Bold)

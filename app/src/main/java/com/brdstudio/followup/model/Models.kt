@@ -10,13 +10,15 @@ enum class PayMode { UPI, CASH, BANK, OTHER }
 
 enum class Shown { DEMO, PAID, EXPIRED }
 
-enum class InqStatus { OPEN, CONVERTED, LOST }
+enum class InqStatus { OPEN, DEMO_ACCEPTED, NOT_INTERESTED }
 
 const val DAY_MS = 86_400_000L
 
 data class Pc(
     val id: String = UUID.randomUUID().toString(),
     val label: String = "",
+    /** The PostPilot machine ID of this PC, shown on the demo entry. */
+    val machineId: String = "",
     val type: PcType = PcType.MAIN,
     val version: String = "",
     val expiry: Long = 0L,
@@ -56,6 +58,8 @@ data class Inquiry(
     val place: String = "",
     val note: String = "",
     val status: InqStatus = InqStatus.OPEN,
+    /** Demo customer created from this inquiry when it was marked Demo accepted. */
+    val customerId: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val followUp: Long = 0L
 )

@@ -195,6 +195,9 @@ fun EditCustomerScreen(
                                 pcs[index] = pc.copy(type = PcType.ADDON)
                             }
                         }
+                        TextFieldRow("Machine ID", pc.machineId) {
+                            pcs[index] = pc.copy(machineId = it)
+                        }
                         TextFieldRow("Version", pc.version) {
                             pcs[index] = pc.copy(version = it)
                         }

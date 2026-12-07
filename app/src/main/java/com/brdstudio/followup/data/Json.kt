@@ -104,6 +104,7 @@ object Json {
             pcs.put(JSONObject().apply {
                 put("id", pc.id)
                 put("label", pc.label)
+                put("machineId", pc.machineId)
                 put("type", pc.type.name)
                 put("version", pc.version)
                 put("expiry", pc.expiry)
@@ -148,6 +149,7 @@ object Json {
                 Pc(
                     id = p.optString("id", java.util.UUID.randomUUID().toString()),
                     label = p.optString("label", ""),
+                    machineId = p.optString("machineId", ""),
                     type = enumOr(p.optString("type"), PcType.MAIN),
                     version = p.optString("version", ""),
                     expiry = p.optLong("expiry", 0L),
@@ -191,6 +193,7 @@ object Json {
         put("place", q.place)
         put("note", q.note)
         put("status", q.status.name)
+        put("customerId", q.customerId)
         put("createdAt", q.createdAt)
         put("followUp", q.followUp)
     }
@@ -202,7 +205,13 @@ object Json {
         phone = o.optString("phone", ""),
         place = o.optString("place", ""),
         note = o.optString("note", ""),
-        status = enumOr(o.optString("status"), InqStatus.OPEN),
+        status = when (o.optString("status")) {
+            // Older saves used these names before the status list changed.
+            "CONVERTED" -> InqStatus.DEMO_ACCEPTED
+            "LOST" -> InqStatus.NOT_INTERESTED
+            else -> enumOr(o.optString("status"), InqStatus.OPEN)
+        },
+        customerId = o.optString("customerId", ""),
         createdAt = o.optLong("createdAt", 0L),
         followUp = o.optLong("followUp", 0L)
     )
